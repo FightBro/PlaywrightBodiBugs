@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <title>E2E Demo – Online Shop</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; background: #f0f2f5; color: #333; }
+
+    nav {
+      background: #1a73e8; color: white; padding: 16px 40px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    nav h1 { font-size: 20px; }
+    #cart-indicator {
+      background: white; color: #1a73e8;
+      border-radius: 20px; padding: 6px 16px; font-weight: bold; cursor: pointer;
+    }
+
+    .page { display: none; padding: 40px; max-width: 800px; margin: 0 auto; }
+    .page.active { display: block; }
+
+    .product-grid { display: flex; gap: 20px; flex-wrap: wrap; margin-top: 20px; }
+    .product-card {
+      background: white; border-radius: 8px; padding: 20px;
+      width: 220px; box-shadow: 0 2px 8px rgba(0,0,0,.1);
+    }
+    .product-card h3 { margin-bottom: 8px; }
+    .product-card .price { color: #1a73e8; font-weight: bold; margin-bottom: 12px; }
+    .add-to-cart {
+      background: #1a73e8; color: white; border: none;
+      padding: 8px 16px; border-radius: 4px; cursor: pointer; width: 100%;
+    }
+
+    #cart-items { margin: 20px 0; }
+    .cart-item {
+      background: white; border-radius: 6px; padding: 16px;
+      display: flex; justify-content: space-between;
+      margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.1);
+    }
+    #cart-total { font-size: 20px; font-weight: bold; margin: 16px 0; }
+    #empty-cart-msg { color: #888; }
+
+    .form-group { margin-bottom: 16px; }
+    label { display: block; margin-bottom: 4px; font-weight: bold; }
+    input {
+      width: 100%; padding: 10px; border: 1px solid #ccc;
+      border-radius: 4px; font-size: 16px;
+    }
+
+    /* ── BUG 1: Button ist unsichtbar (weißer Text auf weißem Hintergrund) ── */
+    #buy-button {
+      background: white;
+      color: white;   /* ← DER BUG: Textfarbe = Hintergrundfarbe */
+      border: 1px solid #ccc; padding: 12px 24px;
+      font-size: 16px; cursor: pointer; border-radius: 4px; width: 100%;
+    }
+
+    /* ── BUG 2: Fehlermeldung ist immer sichtbar ── */
+    #checkout-error {
+      color: red;
+      display: block;  /* ← DER BUG: sollte display:none sein */
+      margin-top: 12px;
+    }
+
+    #confirm-page { text-align: center; padding-top: 60px; }
+    #confirm-page .checkmark { font-size: 80px; }
+    #confirm-page h2 { font-size: 32px; color: #1a73e8; margin: 20px 0 10px; }
+    #confirm-page p { color: #555; font-size: 18px; }
+
+    .btn-primary {
+      background: #1a73e8; color: white; border: none;
+      padding: 12px 24px; border-radius: 4px; cursor: pointer;
+      font-size: 16px; margin-top: 20px;
+    }
+    .btn-secondary {
+      background: transparent; color: #1a73e8; border: 1px solid #1a73e8;
+      padding: 10px 20px; border-radius: 4px; cursor: pointer;
+      font-size: 15px; margin-top: 12px; display: inline-block;
+    }
+    h2 { margin-bottom: 8px; }
+    .subtitle { color: #666; margin-bottom: 20px; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <h1>🛒 TechShop</h1>
+  <div id="cart-indicator" onclick="showPage('cart')">Warenkorb (0)</div>
+</nav>
+
+<!-- SEITE 1: Shop -->
+<div id="shop-page" class="page active">
+  <h2>Produkte</h2>
+  <p class="subtitle">Willkommen in unserem Shop!</p>
+  <div class="product-grid">
+    <div class="product-card">
+      <h3>Laptop Pro 5000</h3>
+      <div class="price">€ 999,00</div>
+      <button class="add-to-cart" data-name="Laptop Pro 5000" data-price="999">
+        In den Warenkorb
+      </button>
+    </div>
+    <div class="product-card">
+      <h3>Wireless Mouse</h3>
+      <div class="price">€ 29,99</div>
+      <button class="add-to-cart" data-name="Wireless Mouse" data-price="29.99">
+        In den Warenkorb
+      </button>
+    </div>
+    <div class="product-card">
+      <h3>USB-C Hub</h3>
+      <div class="price">€ 49,99</div>
+      <button class="add-to-cart" data-name="USB-C Hub" data-price="49.99">
+        In den Warenkorb
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- SEITE 2: Warenkorb -->
+<div id="cart-page" class="page">
+  <h2>Warenkorb</h2>
+  <p id="empty-cart-msg">Dein Warenkorb ist leer.</p>
+  <div id="cart-items"></div>
+  <div id="cart-total"></div>
+  <button class="btn-primary" id="to-checkout-btn" onclick="showPage('checkout')" style="display:none;">
+    Zur Kasse
+  </button>
+</div>
+
+<!-- SEITE 3: Checkout -->
+<div id="checkout-page" class="page">
+  <h2>Kasse</h2>
+  <p class="subtitle">Bitte gib deine Daten ein.</p>
+  <div class="form-group">
+    <label for="name">Name</label>
+    <input type="text" id="name" placeholder="Max Mustermann" />
+  </div>
+  <div class="form-group">
+    <label for="email">E-Mail</label>
+    <input type="email" id="email" placeholder="max@beispiel.de" />
+  </div>
+  <!-- BUG 1: unsichtbarer Button -->
+  <button id="buy-button" onclick="submitOrder()">Bestellung absenden</button>
+  <!-- BUG 2: Fehlermeldung immer sichtbar -->
+  <div id="checkout-error">❌ Zahlung fehlgeschlagen</div>
+</div>
+
+<!-- SEITE 4: Bestätigung -->
+<div id="confirm-page" class="page">
+  <div class="checkmark">✅</div>
+  <h2 id="confirmation-heading">Bestellung bestätigt!</h2>
+  <p>Danke für deinen Einkauf. Du erhältst eine Bestätigung per E-Mail.</p>
+  <button class="btn-secondary" onclick="showPage('shop')">Weiter einkaufen</button>
+</div>
+
+<script>
+  const cart = [];
+
+  function showPage(name) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById(name + '-page').classList.add('active');
+    if (name === 'cart') renderCart();
+  }
+
+  document.querySelectorAll('.add-to-cart').forEach(btn => {
+    btn.addEventListener('click', () => {
+      cart.push({ name: btn.dataset.name, price: parseFloat(btn.dataset.price) });
+      document.getElementById('cart-indicator').textContent = `Warenkorb (${cart.length})`;
+      btn.textContent = '✓ Hinzugefügt';
+      btn.style.background = '#34a853';
+      setTimeout(() => {
+        btn.textContent = 'In den Warenkorb';
+        btn.style.background = '#1a73e8';
+      }, 1500);
+    });
+  });
+
+  function renderCart() {
+    const container = document.getElementById('cart-items');
+    const emptyMsg  = document.getElementById('empty-cart-msg');
+    const checkoutBtn = document.getElementById('to-checkout-btn');
+    container.innerHTML = '';
+    if (cart.length === 0) {
+      emptyMsg.style.display = 'block';
+      checkoutBtn.style.display = 'none';
+      document.getElementById('cart-total').textContent = '';
+      return;
+    }
+    emptyMsg.style.display = 'none';
+    checkoutBtn.style.display = 'block';
+    let total = 0;
+    cart.forEach(item => {
+      total += item.price;
+      const div = document.createElement('div');
+      div.className = 'cart-item';
+      div.innerHTML = `<span>${item.name}</span><strong>€ ${item.price.toFixed(2)}</strong>`;
+      container.appendChild(div);
+    });
+    document.getElementById('cart-total').textContent = `Gesamt: € ${total.toFixed(2)}`;
+  }
+
+  function submitOrder() {
+    const name  = document.getElementById('name').value.trim();
+    const email = document.getElementById('email').value.trim();
+    if (!name || !email) { alert('Bitte Name und E-Mail ausfüllen.'); return; }
+    showPage('confirm');
+  }
+</script>
+</body>
+</html>
